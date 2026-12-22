@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>写歌小助手</title>
-  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA4klEQVR4nO2X6w3CMAyE7RM7whgwCR0DpixqJaTIBOecBwGJ+9k4/s6OFaUik6XRDev1troJL6dQTu0FrjWivcFRIxgJZ3JgJJzJhdHwUk58Au7l1ib4+fj6bbmHBvMQAnpgu0YY2YRw9R6cjEtZkFZtlZLV5gTriK6KARNdgEwW6Ehbvad0vTAzkMnC34D8zBEs/GBFBhY1z6geejIR2mW7UOoEcUPCOgqLMWKUshAGsvc+Gaf2Q+hNUPEesJ3WXNCoV1HumMEGjoC/NdDbhJcLtRt7wPf1r/81k6CRGbdqkx5+LW1ofda/AQAAAABJRU5ErkJggg==">
   <style>
 /* =====================================================================
    第 24 组 · 实测需求清单 —— 样式（萌系浅色版）
@@ -1020,6 +1019,17 @@ body.noanim .scene,body.noanim .grp{animation:none}
 .ck-len{position:relative;height:8px;border-radius:4px;background:#F3EDF0;margin-top:9px;overflow:hidden}
 .ck-len i{position:absolute;left:0;top:0;bottom:0;background:#D9CFD6;border-radius:4px}
 .ck-len em{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#FFB3C4,#FF8FA8);border-radius:4px;opacity:.55}
+
+.field{position:relative;margin-top:11px;padding:10px 12px;background:#FBF8F9;border-radius:12px;border:1.5px solid var(--line)}
+.field>span{font-size:10px;font-weight:800;color:var(--tx-3);letter-spacing:.4px;display:block;margin-bottom:4px}
+.field p{font-size:10.5px;line-height:1.6;color:var(--tx-2);font-family:Consolas,ui-monospace,monospace;
+  max-height:72px;overflow:auto;padding-right:44px}
+.field.warn{background:#FFF7F2;border-color:#FBE0CE}
+.field.warn>span{color:#B4643C}
+.field em{display:block;font-style:normal;font-size:9.5px;color:#B4643C;line-height:1.5;margin-top:6px}
+.fbtn{position:absolute;right:10px;top:26px;font-size:10px;font-weight:700;color:#B0566E;
+  background:#fff;border:1px solid #F2DCE4;border-radius:999px;padding:3px 10px}
+.fbtn:hover{background:#FFF0F4}
 
 .ck-detail{display:flex;flex-direction:column;gap:8px;margin-top:22px}
 .ck-row{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:start;
@@ -8784,7 +8794,8 @@ window.APP_DATA = {
     renderScenes();
     $('#sceneHint').textContent = s.theme ? '就按「' + th(s.theme).zh + '」这一类来配材料' : '在下面写一句描述，再开始';
     syncCustomBox(s);
-    if (state.view === 'params') { renderMats(); renderGenPreview(); }
+    renderMats();
+    if (state.view === 'params') renderGenPreview();
     if (state.fromShare) { state.fromShare = false; renderShareBanner(); }
   }
 
@@ -9868,7 +9879,7 @@ window.APP_DATA = {
     var rate = hits.length
       ? hits.reduce(function (s2, m) { return s2 + m.rate[tier]; }, 0) / hits.length
       : null;
-    var pred = len < 165 ? 165 + Math.round(len * 0.08) : Math.min(260, Math.round(len * 1.18));
+    var pred = len < 165 ? 165 + Math.round(len * 0.08) : Math.round(len * 1.18);
     var adds = D.lexicon.filter(function (w) { return low.indexOf(w.w) < 0; }).slice(0, 6);
 
     return { hits: hits, miss: miss, others: others, risky: risky, benign: benign,
@@ -9995,6 +10006,12 @@ window.APP_DATA = {
     state._ckTier = a.tier;
     var T = ({ L1: '简单', L2: '适中', L3: '很详细' })[a.tier];
 
+    var exclude = a.risky.map(function (n) { return n.phrase; }).join(', ');
+    var lyric = a.hits.some(function (m) { return m.id === 'v_none'; })
+      ? '[Intro] [Build] [Drop] [Outro]' : '';
+    var style = text.trim();
+    var lenScale = Math.max(260, a.len, a.pred);
+
     var side = '' +
       '<div class="ck-kpis">' +
         '<div class="ck-k"><b>' + a.hits.length + '</b><span>条命中</span><i>34 条实测要求里对上的</i></div>' +
@@ -10003,12 +10020,28 @@ window.APP_DATA = {
       '</div>' +
       '<div class="ck-card">' +
         '<div class="ck-h">这句大概会被扩到 <b>' + a.pred + '</b> 字符<small>你写了 ' + a.len + '</small></div>' +
-        '<div class="ck-len"><i style="width:' + Math.min(100, a.len / 260 * 100).toFixed(0) + '%"></i>' +
-        '<em style="width:' + Math.min(100, a.pred / 260 * 100).toFixed(0) + '%"></em></div>' +
+        '<div class="ck-len"><i style="width:' + Math.min(100, a.len / lenScale * 100).toFixed(0) + '%"></i>' +
+        '<em style="width:' + Math.min(100, a.pred / lenScale * 100).toFixed(0) + '%"></em></div>' +
         '<div class="ck-note">27 首里，最短的也被扩到了 165 字符。</div>' +
+      '</div>' +
+      '<div class="ck-card">' +
+        '<div class="ck-h">拆成 Suno 的三个框<small>数据推出来的做法</small></div>' +
+        '<div class="field"><span>Style 风格框</span><p>' + esc(style) + '</p>' +
+          '<button class="fbtn" data-f="style">复制</button></div>' +
+        (exclude ? '<div class="field warn"><span>Exclude Styles 排除框</span><p>' + esc(exclude) + '</p>' +
+          '<button class="fbtn" data-f="exclude">复制</button>' +
+          '<em>「不要 X」写在 Style 里 27 首 0 条存活。Suno 有专门的排除框，挪过去才有用。</em></div>' : '') +
+        (lyric ? '<div class="field"><span>Lyrics 歌词框</span><p>' + esc(lyric) + '</p>' +
+          '<button class="fbtn" data-f="lyric">复制</button></div>' : '') +
       '</div>';
 
     $('#checkSide').innerHTML = side;
+    state._ckFields = { style: style, exclude: exclude, lyric: lyric };
+    $$('.fbtn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        copyText(state._ckFields[b.dataset.f] || '', function () { toast('已复制'); });
+      });
+    });
 
     /* 逐条：只列命中的，未命中折叠 */
     var byCat = {};
